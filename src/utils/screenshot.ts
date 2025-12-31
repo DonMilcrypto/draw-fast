@@ -33,15 +33,11 @@ async function fastGetSvgAsString(svg: SVGElement) {
 	return out
 }
 
-export async function fastGetSvgAsImage(
+async function drawSvgToCanvas(
 	svgString: string,
-	options: {
-		type: 'png' | 'jpeg' | 'webp'
-		quality: number
-		width: number
-		height: number
-	}
-) {
+	width: number,
+	height: number
+): Promise<HTMLCanvasElement | null> {
 	const svgUrl = URL.createObjectURL(new Blob([svgString], { type: 'image/svg+xml' }))
 
 	if (!_canvas) {
@@ -51,33 +47,47 @@ export async function fastGetSvgAsImage(
 		_ctx.imageSmoothingQuality = 'high'
 	}
 
-	const canvas = await new Promise<HTMLCanvasElement | null>((resolve) => {
+	return new Promise<HTMLCanvasElement | null>((resolve) => {
 		const image = new Image()
 		image.crossOrigin = 'anonymous'
 
-		image.onload = async () => {
+		image.onload = () => {
 			if (!_canvas || !_ctx) {
-				throw new Error('Canvas not initialized for fast screenshotting')
+				resolve(null)
+				return
 			}
 			const canvas = _canvas
 			const ctx = _ctx
 
-			if (canvas.width !== options.width || canvas.height !== options.height) {
-				canvas.width = options.width
-				canvas.height = options.height
+			if (canvas.width !== width || canvas.height !== height) {
+				canvas.width = width
+				canvas.height = height
 			}
 
-			ctx.drawImage(image, 0, 0, options.width, options.height)
+			ctx.drawImage(image, 0, 0, width, height)
 			URL.revokeObjectURL(svgUrl)
 			resolve(canvas)
 		}
 
 		image.onerror = () => {
+			URL.revokeObjectURL(svgUrl)
 			resolve(null)
 		}
 
 		image.src = svgUrl
 	})
+}
+
+export async function fastGetSvgAsImage(
+	svgString: string,
+	options: {
+		type: 'png' | 'jpeg' | 'webp'
+		quality: number
+		width: number
+		height: number
+	}
+) {
+	const canvas = await drawSvgToCanvas(svgString, options.width, options.height)
 
 	if (!canvas) return null
 
@@ -95,4 +105,20 @@ export async function fastGetSvgAsImage(
 	)
 
 	return blobPromise
+}
+
+export async function fastGetSvgAsDataUrl(
+	svgString: string,
+	options: {
+		type: 'png' | 'jpeg' | 'webp'
+		quality: number
+		width: number
+		height: number
+	}
+) {
+	const canvas = await drawSvgToCanvas(svgString, options.width, options.height)
+
+	if (!canvas) return null
+
+	return canvas.toDataURL('image/' + options.type, options.quality)
 }
