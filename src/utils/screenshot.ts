@@ -33,7 +33,7 @@ async function fastGetSvgAsString(svg: SVGElement) {
 	return out
 }
 
-export async function fastGetSvgAsImage(
+export async function fastGetSvgAsDataUrl(
 	svgString: string,
 	options: {
 		type: 'png' | 'jpeg' | 'webp'
@@ -41,7 +41,7 @@ export async function fastGetSvgAsImage(
 		width: number
 		height: number
 	}
-) {
+): Promise<string | null> {
 	const svgUrl = URL.createObjectURL(new Blob([svgString], { type: 'image/svg+xml' }))
 
 	if (!_canvas) {
@@ -81,18 +81,5 @@ export async function fastGetSvgAsImage(
 
 	if (!canvas) return null
 
-	const blobPromise = new Promise<Blob | null>((resolve) =>
-		canvas.toBlob(
-			(blob) => {
-				if (!blob) {
-					resolve(null)
-				}
-				resolve(blob)
-			},
-			'image/' + options.type,
-			options.quality
-		)
-	)
-
-	return blobPromise
+	return canvas.toDataURL('image/' + options.type, options.quality)
 }
