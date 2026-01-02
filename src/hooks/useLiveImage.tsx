@@ -161,7 +161,7 @@ export function useLiveImage(
 				// cancel if stale:
 				if (iteration <= finishedIteration) return
 
-				const blob = await fastGetSvgAsImage(svgString, {
+				const imageUrl = await fastGetSvgAsImage(svgString, {
 					type: 'jpeg',
 					quality: 0.5,
 					width: svgStringResult.width,
@@ -170,13 +170,11 @@ export function useLiveImage(
 
 				if (iteration <= finishedIteration) return
 
-				if (!blob) {
-					console.warn('No Blob')
+				if (!imageUrl) {
+					console.warn('No Image URL')
 					updateImage(editor, frame.id, null)
 					return
 				}
-
-				const imageUrl = await FileHelpers.blobToDataUrl(blob)
 
 				// cancel if stale:
 				if (iteration <= finishedIteration) return

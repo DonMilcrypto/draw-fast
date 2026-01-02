@@ -81,18 +81,7 @@ export async function fastGetSvgAsImage(
 
 	if (!canvas) return null
 
-	const blobPromise = new Promise<Blob | null>((resolve) =>
-		canvas.toBlob(
-			(blob) => {
-				if (!blob) {
-					resolve(null)
-				}
-				resolve(blob)
-			},
-			'image/' + options.type,
-			options.quality
-		)
-	)
+	const dataUrl = canvas.toDataURL('image/' + options.type, options.quality)
 
-	return blobPromise
+	return dataUrl
 }
