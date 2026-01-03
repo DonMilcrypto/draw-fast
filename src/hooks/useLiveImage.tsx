@@ -1,11 +1,10 @@
 import { LiveImageShape } from '@/components/LiveImageShapeUtil'
-import { fastGetSvgAsImage } from '@/utils/screenshot'
+import { fastGetSvgAsDataUrl } from '@/utils/screenshot'
 import * as fal from '@fal-ai/serverless-client'
 import { createContext, useContext, useEffect, useState } from 'react'
 import {
 	AssetRecordType,
 	Editor,
-	FileHelpers,
 	TLShape,
 	TLShapeId,
 	getHashForObject,
@@ -161,7 +160,7 @@ export function useLiveImage(
 				// cancel if stale:
 				if (iteration <= finishedIteration) return
 
-				const blob = await fastGetSvgAsImage(svgString, {
+				const dataUrl = await fastGetSvgAsDataUrl(svgString, {
 					type: 'jpeg',
 					quality: 0.5,
 					width: svgStringResult.width,
@@ -170,13 +169,13 @@ export function useLiveImage(
 
 				if (iteration <= finishedIteration) return
 
-				if (!blob) {
-					console.warn('No Blob')
+				if (!dataUrl) {
+					console.warn('No Data URL')
 					updateImage(editor, frame.id, null)
 					return
 				}
 
-				const imageUrl = await FileHelpers.blobToDataUrl(blob)
+				const imageUrl = dataUrl
 
 				// cancel if stale:
 				if (iteration <= finishedIteration) return

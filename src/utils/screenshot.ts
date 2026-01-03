@@ -42,6 +42,47 @@ export async function fastGetSvgAsImage(
 		height: number
 	}
 ) {
+	const canvas = await getCanvasFromSvg(svgString, options)
+
+	if (!canvas) return null
+
+	const blobPromise = new Promise<Blob | null>((resolve) =>
+		canvas.toBlob(
+			(blob) => {
+				if (!blob) {
+					resolve(null)
+				}
+				resolve(blob)
+			},
+			'image/' + options.type,
+			options.quality
+		)
+	)
+
+	return blobPromise
+}
+
+export async function fastGetSvgAsDataUrl(
+	svgString: string,
+	options: {
+		type: 'png' | 'jpeg' | 'webp'
+		quality: number
+		width: number
+		height: number
+	}
+) {
+	const canvas = await getCanvasFromSvg(svgString, options)
+	if (!canvas) return null
+	return canvas.toDataURL('image/' + options.type, options.quality)
+}
+
+async function getCanvasFromSvg(
+	svgString: string,
+	options: {
+		width: number
+		height: number
+	}
+) {
 	const svgUrl = URL.createObjectURL(new Blob([svgString], { type: 'image/svg+xml' }))
 
 	if (!_canvas) {
@@ -51,7 +92,7 @@ export async function fastGetSvgAsImage(
 		_ctx.imageSmoothingQuality = 'high'
 	}
 
-	const canvas = await new Promise<HTMLCanvasElement | null>((resolve) => {
+	return new Promise<HTMLCanvasElement | null>((resolve) => {
 		const image = new Image()
 		image.crossOrigin = 'anonymous'
 
@@ -78,21 +119,4 @@ export async function fastGetSvgAsImage(
 
 		image.src = svgUrl
 	})
-
-	if (!canvas) return null
-
-	const blobPromise = new Promise<Blob | null>((resolve) =>
-		canvas.toBlob(
-			(blob) => {
-				if (!blob) {
-					resolve(null)
-				}
-				resolve(blob)
-			},
-			'image/' + options.type,
-			options.quality
-		)
-	)
-
-	return blobPromise
 }
