@@ -33,6 +33,57 @@ async function fastGetSvgAsString(svg: SVGElement) {
 	return out
 }
 
+export async function fastGetSvgAsDataUrl(
+	svgString: string,
+	options: {
+		type: 'png' | 'jpeg' | 'webp'
+		quality: number
+		width: number
+		height: number
+	}
+) {
+	const svgUrl = URL.createObjectURL(new Blob([svgString], { type: 'image/svg+xml' }))
+
+	if (!_canvas) {
+		_canvas = document.createElement('canvas')
+		_ctx = _canvas?.getContext('2d')!
+		_ctx.imageSmoothingEnabled = true
+		_ctx.imageSmoothingQuality = 'high'
+	}
+
+	const canvas = await new Promise<HTMLCanvasElement | null>((resolve) => {
+		const image = new Image()
+		image.crossOrigin = 'anonymous'
+
+		image.onload = async () => {
+			if (!_canvas || !_ctx) {
+				throw new Error('Canvas not initialized for fast screenshotting')
+			}
+			const canvas = _canvas
+			const ctx = _ctx
+
+			if (canvas.width !== options.width || canvas.height !== options.height) {
+				canvas.width = options.width
+				canvas.height = options.height
+			}
+
+			ctx.drawImage(image, 0, 0, options.width, options.height)
+			URL.revokeObjectURL(svgUrl)
+			resolve(canvas)
+		}
+
+		image.onerror = () => {
+			resolve(null)
+		}
+
+		image.src = svgUrl
+	})
+
+	if (!canvas) return null
+
+	return canvas.toDataURL('image/' + options.type, options.quality)
+}
+
 export async function fastGetSvgAsImage(
 	svgString: string,
 	options: {
