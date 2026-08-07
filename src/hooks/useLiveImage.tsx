@@ -131,7 +131,8 @@ export function useLiveImage(
 			const shapes = getShapesTouching(shapeId, editor)
 			const frame = editor.getShape<LiveImageShape>(shapeId)!
 
-			const hash = getHashForObject([...shapes])
+			// Bolt: Removed unnecessary spread [...shapes]
+			const hash = getHashForObject(shapes)
 			const frameName = frame.props.name
 			if (hash === prevHash && frameName === prevPrompt) return
 
@@ -142,7 +143,8 @@ export function useLiveImage(
 			prevPrompt = frame.props.name
 
 			try {
-				const svgStringResult = await editor.getSvgString([...shapes], {
+				// Bolt: Removed unnecessary spread [...shapes]
+				const svgStringResult = await editor.getSvgString(shapes, {
 					background: true,
 					padding: 0,
 					darkMode: editor.user.getIsDarkMode(),
@@ -273,7 +275,8 @@ function getShapesTouching(shapeId: TLShapeId, editor: Editor) {
 	const shapesTouching: TLShape[] = []
 	const targetBounds = editor.getShapePageBounds(shapeId)
 	if (!targetBounds) return shapesTouching
-	for (const id of [...shapeIdsOnPage]) {
+	// Bolt: Iterate Set directly instead of creating array with [...spread]
+	for (const id of shapeIdsOnPage) {
 		if (id === shapeId) continue
 		const bounds = editor.getShapePageBounds(id)!
 		if (bounds.collides(targetBounds)) {
