@@ -131,7 +131,8 @@ export function useLiveImage(
 			const shapes = getShapesTouching(shapeId, editor)
 			const frame = editor.getShape<LiveImageShape>(shapeId)!
 
-			const hash = getHashForObject([...shapes])
+			// Bolt: Optimization - pass array by reference instead of spreading
+			const hash = getHashForObject(shapes)
 			const frameName = frame.props.name
 			if (hash === prevHash && frameName === prevPrompt) return
 
@@ -142,7 +143,8 @@ export function useLiveImage(
 			prevPrompt = frame.props.name
 
 			try {
-				const svgStringResult = await editor.getSvgString([...shapes], {
+				// Bolt: Optimization - pass array by reference instead of spreading
+				const svgStringResult = await editor.getSvgString(shapes, {
 					background: true,
 					padding: 0,
 					darkMode: editor.user.getIsDarkMode(),
@@ -273,9 +275,12 @@ function getShapesTouching(shapeId: TLShapeId, editor: Editor) {
 	const shapesTouching: TLShape[] = []
 	const targetBounds = editor.getShapePageBounds(shapeId)
 	if (!targetBounds) return shapesTouching
-	for (const id of [...shapeIdsOnPage]) {
+	// Bolt: Optimization - iterate directly over set/iterable to avoid array allocation
+	for (const id of shapeIdsOnPage) {
 		if (id === shapeId) continue
-		const bounds = editor.getShapePageBounds(id)!
+		const bounds = editor.getShapePageBounds(id)
+		// Bolt: Safety - check if bounds exist
+		if (!bounds) continue
 		if (bounds.collides(targetBounds)) {
 			shapesTouching.push(editor.getShape(id)!)
 		}
